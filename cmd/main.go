@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -11,7 +11,6 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/route"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
-	"github.com/valyala/fasthttp"
 )
 
 func main() {
@@ -30,27 +29,33 @@ func main() {
 
 	route.Setup(env, timeout, db, l, crypto, router)
 
-	server := &fasthttp.Server{
-		Handler: app.WrapHandler(app.Router.Handler),
+	server := &http.Server{
+		Addr:    env.Port,
+		Handler: router.Handler(),
 	}
 
+	l.Info("server running on port : ", log.String("PORT : ", env.Port))
+
 	go func() {
-		l.Info(fmt.Sprintf("%s is running on port %s", env.AppName, env.Port))
-		if err := server.ListenAndServe(fmt.Sprintf(":%s", env.Port)); err != nil {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			l.Error("failed to start server", log.Error("error", err))
 		}
 	}()
 
 	quit := make(chan os.Signal, 1)
+
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
 	l.Info("shutting down server")
 
-	if err := server.Shutdown(); err != nil {
-		l.Error("failed to shutdown server", log.Error("error", err))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		l.Info("server Shutdown : ", log.Error("err", err))
 	}
 
-	l.Info("server stopped")
+	l.Info("server exiting")
 
 }

@@ -5,24 +5,26 @@ import (
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/redis"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log/logrus"
-	"github.com/fasthttp/router"
+	"github.com/gin-gonic/gin"
 	"github.com/valyala/fasthttp"
 )
 
 type Application struct {
 	Env      *Env
-	Router   *router.Router
+	Router   *gin.Engine
 	Log      log.Logger
 	Postgres pqsql.Client
 	Crypto   crypto.Crypto
+	Redis    redis.Client
 }
 
 func App(ctx context.Context) *Application {
 	app := &Application{
 		Env:    NewEnv(ctx),
-		Router: router.New(),
+		Router: gin.Default(),
 	}
 
 	ll, err := logrus.New(
@@ -37,6 +39,7 @@ func App(ctx context.Context) *Application {
 	app.Log = ll
 	app.Postgres = NewPostgres(app.Env, app.Log)
 	app.Crypto = NewDerivaleCrypto(app.Log)
+	app.Redis = NewRedisClient(app.Env, app.Log)
 
 	return app
 }

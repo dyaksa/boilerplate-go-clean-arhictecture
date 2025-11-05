@@ -22,6 +22,11 @@ type Env struct {
 	DBSSL  string `env:"DB_SSL" default:"disable"`
 
 	ContextTimeout int `env:"CONTEXT_TIMEOUT" default:"10"`
+
+	REDIS_HOSTS    []string `env:"REDIS_HOSTS" default:"localhost:6379"`
+	REDIS_USERNAME string   `env:"REDIS_USERNAME" default:""`
+	REDIS_PASSWORD string   `env:"REDIS_PASSWORD" default:""`
+	REDIS_DB       int      `env:"REDIS_DB" default:"0"`
 }
 
 func NewEnv(ctx context.Context) *Env {

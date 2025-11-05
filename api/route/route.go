@@ -7,10 +7,10 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
-	"github.com/fasthttp/router"
+	"github.com/gin-gonic/gin"
 )
 
-func Setup(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, l log.Logger, crypto crypto.Crypto, r *router.Router) {
+func Setup(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, l log.Logger, crypto crypto.Crypto, r *gin.Engine) {
 	publicGroup := r.Group("/api")
 
 	NewUserRoute(env, timeout, db, l, crypto, publicGroup)
