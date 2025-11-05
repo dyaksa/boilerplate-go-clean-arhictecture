@@ -9,11 +9,13 @@ import (
 )
 
 type Env struct {
+	// App
 	AppName  string `env:"APP_NAME" default:"boilerplate-go-clean-architecture"`
 	AppEnv   string `env:"APP_ENV" default:"development"`
 	Port     string `env:"APP_PORT" default:"8080"`
 	LogLevel string `env:"LOG_LEVEL" default:"info"`
 
+	// Postgres
 	DBHost string `env:"DB_HOST" default:"localhost"`
 	DBPort string `env:"DB_PORT" default:"5432"`
 	DBUser string `env:"DB_USER" default:"postgres"`
@@ -21,7 +23,43 @@ type Env struct {
 	DBName string `env:"DB_NAME" default:"postgres"`
 	DBSSL  string `env:"DB_SSL" default:"disable"`
 
+	// Context
 	ContextTimeout int `env:"CONTEXT_TIMEOUT" default:"10"`
+
+	// Redis
+	RedisHosts []string `env:"REDIS_HOSTS" default:"localhost"`
+	Username   string   `env:"REDIS_USERNAME" default:""`
+	Password   string   `env:"REDIS_PASSWORD" default:""`
+
+	// Kafka base configs
+	KafkaBrokers  []string `env:"KAFKA_BROKERS" default:"localhost:9092"`
+	KafkaClientID string   `env:"KAFKA_CLIENT_ID" default:"myapp"`
+	KafkaVersion  string   `env:"KAFKA_VERSION" default:"2.8.0"`
+
+	// Kafka producer configs
+	KafkaProducerAcks           string `env:"KAFKA_PRODUCER_ACKS" default:"all"`
+	KafkaProducerIdempotent     bool   `env:"KAFKA_PRODUCER_IDEMPOTENT" default:"true"`
+	KafkaProducerMaxRetries     int    `env:"KAFKA_PRODUCER_MAX_RETRIES" default:"5"`
+	KafkaProducerRetryBackoffMs int    `env:"KAFKA_PRODUCER_RETRY_BACKOFF_MS" default:"100"`
+
+	// Kafka consumer configs
+	KafkaConsumerSessionTimeoutMs    int    `env:"KAFKA_CONSUMER_SESSION_TIMEOUT_MS" default:"30000"`
+	KafkaConsumerHeartbeatIntervalMs int    `env:"KAFKA_CONSUMER_HEARTBEAT_INTERVAL_MS" default:"3000"`
+	KafkaConsumerOffsetAutoReset     string `env:"KAFKA_CONSUMER_OFFSET_AUTO_RESET" default:"earliest"`
+
+	// Kafka topics
+	KafkaMainTopic   string `env:"KAFKA_MAIN_TOPIC" default:"myapp.event.v1"`
+	KafkaRetry1Topic string `env:"KAFKA_RETRY1_TOPIC" default:"myapp.event.v1.retry.1"`
+	KafkaRetry2Topic string `env:"KAFKA_RETRY2_TOPIC" default:"myapp.event.v1.retry.2"`
+	KafkaRetry3Topic string `env:"KAFKA_RETRY3_TOPIC" default:"myapp.event.v1.retry.3"`
+	KafkaDlqTopic    string `env:"KAFKA_DLQ_TOPIC" default:"myapp.event.v1.dlq"`
+
+	// Kafka consumer groups
+	KafkaMainConsumerGroup   string `env:"KAFKA_MAIN_CG" default:"myapp.event.v1.cg"`
+	KafkaRetry1ConsumerGroup string `env:"KAFKA_RETRY1_CG" default:"myapp.event.v1.retry.1.cg"`
+	KafkaRetry2ConsumerGroup string `env:"KAFKA_RETRY2_CG" default:"myapp.event.v1.retry.2.cg"`
+	KafkaRetry3ConsumerGroup string `env:"KAFKA_RETRY3_CG" default:"myapp.event.v1.retry.3.cg"`
+	KafkaDlqConsumerGroup    string `env:"KAFKA_DLQ_CG" default:"myapp.event.v1.dlq.cg"`
 }
 
 func NewEnv(ctx context.Context) *Env {

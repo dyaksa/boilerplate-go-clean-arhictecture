@@ -23,10 +23,7 @@ func (u User) ScanDestinations() []interface{} {
 	}
 }
 
-func (u *User) To() any {
-	return u
-}
-
 type UserRepository interface {
+	Create(ctx context.Context, user *User) error
 	GetUserByEmail(ctx context.Context, email_bidx string) (*User, error)
 }

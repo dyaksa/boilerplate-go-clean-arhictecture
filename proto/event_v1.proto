@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package event.v1;
+
+option go_package = "github.com/dyaksa/boilerplate-go-clean-arhictecture/proto/gen/event/v1;eventv1";
+
+// Envelope untuk semua event yang dikirim ke Kafka.
+// Mengandung metadata standar untuk tracing, idempotensi, retry orchestration,
+// serta payload yang ditipkan via oneof.
+message EventEnvelope {
+  // Kunci idempotensi global untuk event
+  string event_id = 1;
+
+  // Informasi agregat/domain
+  string aggregate_id = 2;
+  string aggregate_type = 3;
+
+  // Tipe event (mis. "user.created", "user.updated")
+  string event_type = 4;
+
+  // Versi schema payload
+  uint32 schema_version = 5;
+
+  // Waktu kejadian (epoch millis)
+  int64 occurred_at = 6;
+
+  // Headers standar yang juga diteruskan ke Kafka headers, contoh:
+  // trace_id, span_id, source_service, produced_at, attempt, next_retry_at, original_topic
+  map<string, string> headers = 7;
+
+  // Opsi kunci partisi Kafka jika Anda ingin mengontrol distribusi (opsional)
+  bytes key = 8;
+
+  // Payload bertipe kuat; tambahkan varian baru saat event type baru didefinisikan.
+  oneof payload {
+    UserCreated user_created = 10;
+    UserUpdated user_updated = 11;
+  }
+}
+
+// Contoh payload domain untuk pembuatan user.
+message UserCreated {
+  string user_id = 1;
+  string email = 2;
+  string full_name = 3;
+  int64 created_at = 4;
+}
+
+// Contoh payload domain untuk update user.
+message UserUpdated {
+  string user_id = 1;
+  string email = 2;
+  string full_name = 3;
+  int64 updated_at = 4;
+}
