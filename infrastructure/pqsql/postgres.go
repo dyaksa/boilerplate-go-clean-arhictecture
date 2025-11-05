@@ -9,134 +9,140 @@ import (
 	_ "github.com/lib/pq"
 )
 
-var _ Collection[any] = &Database[any]{}
+var _ TxCollection = &txDatabase{}
 
-type Model[T any] interface {
-	ScanDestinations() []any
-	To() T
+type Collection interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) (*sql.Row, error)
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) (*sql.Row, error)
+	Exec(query string, args ...any) (sql.Result, error)
 }
 
-type Collection[T any] interface {
-	QueryContext(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) ([]T, error)
-	QueryRowContext(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) (T, error)
+type database struct {
+	db *sql.DB
+}
+
+// Exec implements Collection.
+func (d *database) Exec(query string, args ...any) (sql.Result, error) {
+	return d.db.Exec(query, args...)
+}
+
+// ExecContext implements Collection.
+func (d *database) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return d.db.ExecContext(ctx, query, args...)
+}
+
+// Query implements Collection.
+func (d *database) Query(query string, args ...any) (*sql.Rows, error) {
+	return d.db.Query(query, args...)
+}
+
+// QueryContext implements Collection.
+func (d *database) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	return d.db.QueryContext(ctx, query, args...)
+}
+
+// QueryRow implements Collection.
+func (d *database) QueryRow(query string, args ...any) (*sql.Row, error) {
+	row := d.db.QueryRow(query, args...)
+	switch {
+	case errors.Is(row.Err(), sql.ErrNoRows):
+		return nil, fmt.Errorf("record database not found")
+	case row.Err() != nil:
+		return nil, row.Err()
+	default:
+		return row, nil
+	}
+}
+
+// QueryRowContext implements Collection.
+func (d *database) QueryRowContext(ctx context.Context, query string, args ...any) (*sql.Row, error) {
+	row := d.db.QueryRowContext(ctx, query, args...)
+	switch {
+	case errors.Is(row.Err(), sql.ErrNoRows):
+		return nil, fmt.Errorf("record not found")
+	case row.Err() != nil:
+		return nil, row.Err()
+	default:
+		return row, nil
+	}
+}
+
+type TxCollection interface {
+	QueryContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Row, error)
 	ExecContext(ctx context.Context, tx *sql.Tx, query string, args ...any) error
-	Query(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) ([]T, error)
-	QueryRow(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) (T, error)
-	Exec(ctx context.Context, tx *sql.Tx, query string, args ...any) error
+	Query(tx *sql.Tx, query string, args ...any) (*sql.Rows, error)
+	QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, error)
+	Exec(tx *sql.Tx, query string, args ...any) error
 }
 
-type Database[T any] struct {
-	wrapper *WrapperTx
+type txDatabase struct {
 }
 
-func (d *Database[T]) ExecContext(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+func (d *txDatabase) ExecContext(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
 	_, err := tx.ExecContext(ctx, query, args...)
 	return err
 }
 
-func (d *Database[T]) QueryContext(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) ([]T, error) {
+func (d *txDatabase) QueryContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
 
-	defer rows.Close()
-
-	var results []T
-	for rows.Next() {
-		if fn != nil {
-			fn(&entity)
-		}
-
-		err = rows.Scan(entity.ScanDestinations()...)
-		if err != nil {
-			return nil, err
-		}
-
-		results = append(results, entity.To())
-	}
-
-	return results, nil
+	return rows, nil
 }
 
-func (d *Database[T]) QueryRowContext(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) (T, error) {
-	if fn != nil {
-		fn(&entity)
-	}
-
-	err := tx.QueryRowContext(ctx, query, args...).
-		Scan(entity.ScanDestinations()...)
-
+func (d *txDatabase) QueryRowContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
+	row := tx.QueryRowContext(ctx, query, args...)
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return entity.To(), fmt.Errorf("no rows found")
-	case err != nil:
-		return entity.To(), err
+	case errors.Is(row.Err(), sql.ErrNoRows):
+		return nil, fmt.Errorf("no rows found")
+	case row.Err() != nil:
+		return nil, row.Err()
 	default:
-		return entity.To(), nil
+		return row, nil
 	}
+
 }
 
-func (d *Database[T]) Exec(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+func (d *txDatabase) Exec(tx *sql.Tx, query string, args ...any) error {
 	_, err := tx.Exec(query, args...)
 	return err
 }
 
-func (d *Database[T]) Query(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) ([]T, error) {
+func (d *txDatabase) Query(tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
 	rows, err := tx.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
 
-	defer rows.Close()
-
-	var results []T
-	for rows.Next() {
-		if fn != nil {
-			fn(&entity)
-		}
-
-		err := rows.Scan(entity.ScanDestinations()...)
-		if err != nil {
-			return nil, err
-		}
-
-		results = append(results, entity.To())
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	return results, nil
+	return rows, nil
 }
 
-func (d *Database[T]) QueryRow(ctx context.Context, tx *sql.Tx, query string, fn func(*Model[T]), entity Model[T], args ...any) (T, error) {
-	if fn != nil {
-		fn(&entity)
-	}
-
-	err := tx.QueryRow(query, args...).Scan(entity.ScanDestinations()...)
-
+func (d *txDatabase) QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
+	row := tx.QueryRow(query, args...)
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return entity.To(), fmt.Errorf("no rows found")
-	case err != nil:
-		return entity.To(), err
+	case errors.Is(row.Err(), sql.ErrNoRows):
+		return nil, fmt.Errorf("no rows found")
+	case row.Err() != nil:
+		return nil, row.Err()
 	default:
-		return entity.To(), nil
+		return row, nil
 	}
 }
 
 type Client interface {
-	Database() *Database[any]
+	TxDatabase() TxCollection
+	Database() Collection
 	PingContext(ctx context.Context) error
 	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
 	Begin() (*sql.Tx, error)
 	Conn(ctx context.Context) (*sql.Conn, error)
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+	Transaction(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) (any, error)) (any, error)
 	PrepareContext(ctx context.Context, query string) (*sql.Stmt, error)
 	Ping() error
 	Close() error
@@ -144,10 +150,15 @@ type Client interface {
 
 type postgresClient struct {
 	db *sql.DB
+	WrapperTx
 }
 
-func (c *postgresClient) Database() *Database[any] {
-	return &Database[any]{wrapper: &WrapperTx{db: c.db}}
+func (c *postgresClient) TxDatabase() TxCollection {
+	return &txDatabase{}
+}
+
+func (c *postgresClient) Database() Collection {
+	return &database{db: c.db}
 }
 
 func (c *postgresClient) PingContext(ctx context.Context) error {
@@ -174,20 +185,12 @@ func (c *postgresClient) Conn(ctx context.Context) (*sql.Conn, error) {
 	return c.db.Conn(ctx)
 }
 
-func (c *postgresClient) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
-	return c.db.ExecContext(ctx, query, args...)
-}
-
-func (c *postgresClient) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
-	return c.db.QueryContext(ctx, query, args...)
-}
-
-func (c *postgresClient) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
-	return c.db.QueryRowContext(ctx, query, args...)
-}
-
 func (c *postgresClient) PrepareContext(ctx context.Context, query string) (*sql.Stmt, error) {
 	return c.db.PrepareContext(ctx, query)
+}
+
+func (c *postgresClient) Transaction(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) (any, error)) (any, error) {
+	return c.WrapperTx.WrapTx(ctx, fn)
 }
 
 func NewClient(connection string) (Client, error) {
