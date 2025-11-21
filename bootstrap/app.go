@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/kafka"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/redis"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
@@ -19,6 +20,7 @@ type Application struct {
 	Postgres pqsql.Client
 	Crypto   crypto.Crypto
 	Redis    redis.Client
+	Producer kafka.Producer
 }
 
 func App(ctx context.Context) *Application {
@@ -41,19 +43,28 @@ func App(ctx context.Context) *Application {
 	app.Crypto = NewDerivaleCrypto(app.Log)
 	app.Redis = NewRedisClient(app.Env, app.Log)
 
+	if sp, err := NewKafkaSyncProducer(app.Env, app.Log); err != nil {
+		app.Log.Warn("failed to init kafka sync producer", log.Error("error", err))
+	} else {
+		app.Producer = kafka.NewSaramaProducer(sp, app.Log)
+		app.Log.Info("success init kafka producer")
+	}
+
 	return app
 }
 
 func (app *Application) CloseConnection() {
+	if err := app.Producer.Close(); err != nil {
+		app.Log.Warn("failed to close kafka producer", log.Error("error", err))
+	} else {
+		app.Log.Info("kafka producer closed")
+	}
 	CloseConnection(app.Postgres, app.Log)
 }
 
 func (app *Application) WrapHandler(next fasthttp.RequestHandler) fasthttp.RequestHandler {
 	return func(ctx *fasthttp.RequestCtx) {
-		// next adalah handler yang akan dipanggil
 		next(ctx)
-
-		// Log informasi request, termasuk latency
 		app.Log.Info("request",
 			log.String("path", string(ctx.Path())),
 			log.String("method", string(ctx.Method())),

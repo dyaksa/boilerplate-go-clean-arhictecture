@@ -25,7 +25,7 @@ func NewPostgres(env *Env, l log.Logger) pqsql.Client {
 		l.Warn("failed to connect to postgres", log.Error("error", err))
 	}
 
-	if err = client.PingContext(ctx); err != nil {
+	if err = client.Ping(ctx); err != nil {
 		l.Warn("failed to ping postgres", log.Error("error", err))
 	}
 
@@ -37,7 +37,7 @@ func CloseConnection(client pqsql.Client, l log.Logger) {
 		return
 	}
 
-	if err := client.Close(); err != nil {
+	if err := client.Disconnect(); err != nil {
 		l.Warn("failed to close postgres connection", log.Error("error", err))
 	}
 

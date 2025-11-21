@@ -24,27 +24,22 @@ type database struct {
 	db *sql.DB
 }
 
-// Exec implements Collection.
 func (d *database) Exec(query string, args ...any) (sql.Result, error) {
 	return d.db.Exec(query, args...)
 }
 
-// ExecContext implements Collection.
 func (d *database) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
 	return d.db.ExecContext(ctx, query, args...)
 }
 
-// Query implements Collection.
 func (d *database) Query(query string, args ...any) (*sql.Rows, error) {
 	return d.db.Query(query, args...)
 }
 
-// QueryContext implements Collection.
 func (d *database) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
 	return d.db.QueryContext(ctx, query, args...)
 }
 
-// QueryRow implements Collection.
 func (d *database) QueryRow(query string, args ...any) (*sql.Row, error) {
 	row := d.db.QueryRow(query, args...)
 	switch {
@@ -57,7 +52,6 @@ func (d *database) QueryRow(query string, args ...any) (*sql.Row, error) {
 	}
 }
 
-// QueryRowContext implements Collection.
 func (d *database) QueryRowContext(ctx context.Context, query string, args ...any) (*sql.Row, error) {
 	row := d.db.QueryRowContext(ctx, query, args...)
 	switch {
@@ -138,14 +132,10 @@ func (d *txDatabase) QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, 
 type Client interface {
 	TxDatabase() TxCollection
 	Database() Collection
-	PingContext(ctx context.Context) error
-	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
-	Begin() (*sql.Tx, error)
-	Conn(ctx context.Context) (*sql.Conn, error)
+	Connect(ctx context.Context) error
+	Disconnect() error
 	Transaction(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) (any, error)) (any, error)
-	PrepareContext(ctx context.Context, query string) (*sql.Stmt, error)
-	Ping() error
-	Close() error
+	Ping(ctx context.Context) error
 }
 
 type postgresClient struct {
@@ -161,32 +151,19 @@ func (c *postgresClient) Database() Collection {
 	return &database{db: c.db}
 }
 
-func (c *postgresClient) PingContext(ctx context.Context) error {
+func (c *postgresClient) Ping(ctx context.Context) error {
 	return c.db.PingContext(ctx)
 }
 
-func (c *postgresClient) Ping() error {
-	return c.db.Ping()
-}
-
-func (c *postgresClient) Close() error {
+func (c *postgresClient) Disconnect() error {
 	return c.db.Close()
 }
 
-func (c *postgresClient) BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error) {
-	return c.db.BeginTx(ctx, opts)
-}
-
-func (c *postgresClient) Begin() (*sql.Tx, error) {
-	return c.db.Begin()
-}
-
-func (c *postgresClient) Conn(ctx context.Context) (*sql.Conn, error) {
-	return c.db.Conn(ctx)
-}
-
-func (c *postgresClient) PrepareContext(ctx context.Context, query string) (*sql.Stmt, error) {
-	return c.db.PrepareContext(ctx, query)
+func (c *postgresClient) Connect(ctx context.Context) error {
+	if _, err := c.db.Conn(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (c *postgresClient) Transaction(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) (any, error)) (any, error) {
