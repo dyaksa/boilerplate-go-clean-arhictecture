@@ -11,7 +11,9 @@ import (
 
 type Database interface {
 	Collection(name string) Collection
+	Session(ctx context.Context, fn func(sessCtx context.Context) error) error
 }
+
 type Collection interface {
 	FindOne(ctx context.Context, filter interface{}, opts ...options.Lister[options.FindOneOptions]) SingleResult
 	InsertOne(ctx context.Context, document interface{}, opts ...options.Lister[options.InsertOneOptions]) (interface{}, error)
@@ -46,7 +48,8 @@ type client struct {
 }
 
 type database struct {
-	db *mongo.Database
+	db   *mongo.Database
+	wrap WrapperSession
 }
 
 type collection struct {
@@ -71,15 +74,21 @@ func NewClient(uri string) (Client, error) {
 	return &client{cl: c}, nil
 }
 
-func (d *database) Collection(name string) Collection {
-	return &collection{
-		coll: d.db.Collection(name),
+func (m *client) Database(name string) Database {
+	db := m.cl.Database(name)
+	return &database{
+		db:   db,
+		wrap: *NewWrapper(db),
 	}
 }
 
-func (m *client) Database(name string) Database {
-	return &database{
-		db: m.cl.Database(name),
+func (d *database) Session(ctx context.Context, fn func(sessCtx context.Context) error) error {
+	return d.wrap.WrapSession(ctx, fn)
+}
+
+func (d *database) Collection(name string) Collection {
+	return &collection{
+		coll: d.db.Collection(name),
 	}
 }
 

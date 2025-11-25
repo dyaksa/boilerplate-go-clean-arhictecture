@@ -5,6 +5,7 @@ import (
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/kafka"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/mongodb"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/redis"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
@@ -21,6 +22,7 @@ type Application struct {
 	Crypto   crypto.Crypto
 	Redis    redis.Client
 	Producer kafka.Producer
+	Mongo    mongodb.Client
 }
 
 func App(ctx context.Context) *Application {
@@ -42,6 +44,7 @@ func App(ctx context.Context) *Application {
 	app.Postgres = NewPostgres(app.Env, app.Log)
 	app.Crypto = NewDerivaleCrypto(app.Log)
 	app.Redis = NewRedisClient(app.Env, app.Log)
+	app.Mongo = NewMongoClient(app.Env, app.Log)
 
 	if sp, err := NewKafkaSyncProducer(app.Env, app.Log); err != nil {
 		app.Log.Warn("failed to init kafka sync producer", log.Error("error", err))
@@ -53,11 +56,17 @@ func App(ctx context.Context) *Application {
 	return app
 }
 
-func (app *Application) CloseConnection() {
+func (app *Application) CloseConnection(ctx context.Context) {
 	if err := app.Producer.Close(); err != nil {
 		app.Log.Warn("failed to close kafka producer", log.Error("error", err))
 	} else {
 		app.Log.Info("kafka producer closed")
+	}
+
+	if err := app.Mongo.Disconnect(ctx); err != nil {
+		app.Log.Warn("failed to close mongo client", log.Error("error", err))
+	} else {
+		app.Log.Info("mongo client closed")
 	}
 	CloseConnection(app.Postgres, app.Log)
 }

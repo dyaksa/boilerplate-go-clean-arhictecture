@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,24 +18,25 @@ func main() {
 	ctx := context.Background()
 	app := bootstrap.App(ctx)
 
-	defer app.CloseConnection()
+	defer app.CloseConnection(ctx)
 
 	env := app.Env
 	router := app.Router
 	l := app.Log
 	db := app.Postgres
+	mongodb := app.Mongo
 	crypto := app.Crypto
+	rdb := app.Redis
 
 	timeout := time.Duration(env.ContextTimeout) * time.Second
 
-	route.Setup(env, timeout, db, l, crypto, router)
-
+	route.Setup(env, timeout, db, rdb, mongodb.Database(app.Env.MongoDB), l, crypto, router)
 	server := &http.Server{
-		Addr:    env.Port,
+		Addr:    fmt.Sprintf(":%s", env.Port),
 		Handler: router.Handler(),
 	}
 
-	l.Info("server running on port : ", log.String("PORT : ", env.Port))
+	l.Info("server running is running ", log.String("PORT : ", env.Port))
 
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {

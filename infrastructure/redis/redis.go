@@ -11,6 +11,7 @@ type Database interface {
 	Set(ctx context.Context, key string, value interface{}, expiration time.Duration) (string, error)
 	Get(ctx context.Context, key string) (string, error)
 	SetNX(ctx context.Context, key string, value interface{}, expiration time.Duration) (bool, error)
+	Delete(ctx context.Context, keys ...string) error
 }
 
 type database struct {
@@ -27,6 +28,10 @@ func (d *database) Get(ctx context.Context, key string) (string, error) {
 
 func (d *database) SetNX(ctx context.Context, key string, value interface{}, expiration time.Duration) (bool, error) {
 	return d.client.SetNX(ctx, key, value, expiration).Result()
+}
+
+func (d *database) Delete(ctx context.Context, keys ...string) error {
+	return d.client.Del(ctx, keys...).Err()
 }
 
 type Config struct {

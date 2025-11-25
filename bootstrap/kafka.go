@@ -19,6 +19,7 @@ func NewKafkaSyncProducer(env *Env, l log.Logger) (sarama.SyncProducer, error) {
 	cfg.Producer.Return.Successes = true
 	cfg.Producer.Retry.Max = env.KafkaProducerMaxRetries
 	cfg.Producer.Retry.Backoff = time.Duration(env.KafkaProducerRetryBackoffMs) * time.Millisecond
+	cfg.Producer.Partitioner = sarama.NewHashPartitioner
 
 	if cfg.Producer.Idempotent {
 		cfg.Net.MaxOpenRequests = 1

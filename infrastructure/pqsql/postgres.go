@@ -9,7 +9,24 @@ import (
 	_ "github.com/lib/pq"
 )
 
-var _ TxCollection = &txDatabase{}
+var _ TxCollection = &txCollection{}
+
+type Database interface {
+	Collection() Collection
+	TxCollection() TxCollection
+}
+
+type database struct {
+	db *sql.DB
+}
+
+func (d *database) Collection() Collection {
+	return &collection{db: d.db}
+}
+
+func (d *database) TxCollection() TxCollection {
+	return &txCollection{}
+}
 
 type Collection interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
@@ -20,27 +37,27 @@ type Collection interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }
 
-type database struct {
+type collection struct {
 	db *sql.DB
 }
 
-func (d *database) Exec(query string, args ...any) (sql.Result, error) {
+func (d *collection) Exec(query string, args ...any) (sql.Result, error) {
 	return d.db.Exec(query, args...)
 }
 
-func (d *database) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+func (d *collection) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
 	return d.db.ExecContext(ctx, query, args...)
 }
 
-func (d *database) Query(query string, args ...any) (*sql.Rows, error) {
+func (d *collection) Query(query string, args ...any) (*sql.Rows, error) {
 	return d.db.Query(query, args...)
 }
 
-func (d *database) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+func (d *collection) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
 	return d.db.QueryContext(ctx, query, args...)
 }
 
-func (d *database) QueryRow(query string, args ...any) (*sql.Row, error) {
+func (d *collection) QueryRow(query string, args ...any) (*sql.Row, error) {
 	row := d.db.QueryRow(query, args...)
 	switch {
 	case errors.Is(row.Err(), sql.ErrNoRows):
@@ -52,7 +69,7 @@ func (d *database) QueryRow(query string, args ...any) (*sql.Row, error) {
 	}
 }
 
-func (d *database) QueryRowContext(ctx context.Context, query string, args ...any) (*sql.Row, error) {
+func (d *collection) QueryRowContext(ctx context.Context, query string, args ...any) (*sql.Row, error) {
 	row := d.db.QueryRowContext(ctx, query, args...)
 	switch {
 	case errors.Is(row.Err(), sql.ErrNoRows):
@@ -73,15 +90,14 @@ type TxCollection interface {
 	Exec(tx *sql.Tx, query string, args ...any) error
 }
 
-type txDatabase struct {
-}
+type txCollection struct{}
 
-func (d *txDatabase) ExecContext(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+func (d *txCollection) ExecContext(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
 	_, err := tx.ExecContext(ctx, query, args...)
 	return err
 }
 
-func (d *txDatabase) QueryContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
+func (d *txCollection) QueryContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -90,7 +106,7 @@ func (d *txDatabase) QueryContext(ctx context.Context, tx *sql.Tx, query string,
 	return rows, nil
 }
 
-func (d *txDatabase) QueryRowContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
+func (d *txCollection) QueryRowContext(ctx context.Context, tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
 	row := tx.QueryRowContext(ctx, query, args...)
 	switch {
 	case errors.Is(row.Err(), sql.ErrNoRows):
@@ -103,12 +119,12 @@ func (d *txDatabase) QueryRowContext(ctx context.Context, tx *sql.Tx, query stri
 
 }
 
-func (d *txDatabase) Exec(tx *sql.Tx, query string, args ...any) error {
+func (d *txCollection) Exec(tx *sql.Tx, query string, args ...any) error {
 	_, err := tx.Exec(query, args...)
 	return err
 }
 
-func (d *txDatabase) Query(tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
+func (d *txCollection) Query(tx *sql.Tx, query string, args ...any) (*sql.Rows, error) {
 	rows, err := tx.Query(query, args...)
 	if err != nil {
 		return nil, err
@@ -117,7 +133,7 @@ func (d *txDatabase) Query(tx *sql.Tx, query string, args ...any) (*sql.Rows, er
 	return rows, nil
 }
 
-func (d *txDatabase) QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
+func (d *txCollection) QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, error) {
 	row := tx.QueryRow(query, args...)
 	switch {
 	case errors.Is(row.Err(), sql.ErrNoRows):
@@ -130,8 +146,7 @@ func (d *txDatabase) QueryRow(tx *sql.Tx, query string, args ...any) (*sql.Row, 
 }
 
 type Client interface {
-	TxDatabase() TxCollection
-	Database() Collection
+	Database() Database
 	Connect(ctx context.Context) error
 	Disconnect() error
 	Transaction(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) (any, error)) (any, error)
@@ -143,11 +158,7 @@ type postgresClient struct {
 	WrapperTx
 }
 
-func (c *postgresClient) TxDatabase() TxCollection {
-	return &txDatabase{}
-}
-
-func (c *postgresClient) Database() Collection {
+func (c *postgresClient) Database() Database {
 	return &database{db: c.db}
 }
 

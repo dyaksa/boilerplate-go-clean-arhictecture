@@ -29,6 +29,8 @@ func NewPostgres(env *Env, l log.Logger) pqsql.Client {
 		l.Warn("failed to ping postgres", log.Error("error", err))
 	}
 
+	l.Info("success to connect postgres")
+
 	return client
 }
 

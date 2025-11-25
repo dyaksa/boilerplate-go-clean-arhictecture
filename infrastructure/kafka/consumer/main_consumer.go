@@ -45,6 +45,14 @@ func NewMainConsumer(
 	return mc
 }
 
+func (mc *MainConsumer) Close() error {
+	return mc.runner.Close()
+}
+
+func (mc *MainConsumer) Start(ctx context.Context) error {
+	return mc.runner.Run(ctx)
+}
+
 func (mc *MainConsumer) handleMessage(ctx context.Context, msg *sarama.ConsumerMessage) (bool, error) {
 	headers := kafka.FromRecordsHeader(msg.Headers)
 	idKey := string(msg.Key)

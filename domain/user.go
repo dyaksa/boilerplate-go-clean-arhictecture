@@ -15,18 +15,6 @@ type User struct {
 	Password  string          `json:"password"`
 }
 
-func (u User) ScanDestinations() []interface{} {
-	return []interface{}{
-		&u.ID,
-		&u.Name,
-		&u.Email,
-	}
-}
-
-func (u *User) To() any {
-	return u
-}
-
 type UserRepository interface {
 	GetUserByEmail(ctx context.Context, email_bidx string) (*User, error)
 }

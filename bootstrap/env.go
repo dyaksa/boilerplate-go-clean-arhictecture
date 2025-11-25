@@ -57,6 +57,13 @@ type Env struct {
 	KafkaRetry2ConsumerGroup string `env:"KAFKA_RETRY2_CG" default:"myapp.event.v1.retry.2.cg"`
 	KafkaRetry3ConsumerGroup string `env:"KAFKA_RETRY3_CG" default:"myapp.event.v1.retry.3.cg"`
 	KafkaDlqConsumerGroup    string `env:"KAFKA_DLQ_CG" default:"myapp.event.v1.dlq.cg"`
+
+	//mongo config
+	MongoHost string `env:"MONGO_HOST" default:"localhost"`
+	MongoPort string `env:"MONGO_PORT" default:"27017"`
+	MongoUser string `env:"MONGO_USER" default:"admin"`
+	MongoPass string `env:"MONGO_PASS" default:"password"`
+	MongoDB   string `env:"MONGO_DB" default:"sso-management"`
 }
 
 func NewEnv(ctx context.Context) *Env {
@@ -64,11 +71,10 @@ func NewEnv(ctx context.Context) *Env {
 		slog.WarnContext(ctx, "failed to load env file")
 	}
 
-	env := Env{}
-
-	if err := envconfig.Process(ctx, &env); err != nil {
+	env := new(Env)
+	if err := envconfig.Process(ctx, env); err != nil {
 		slog.WarnContext(ctx, "failed to process env vars")
 	}
 
-	return &env
+	return env
 }

@@ -4,3 +4,7 @@ bin/
 .idea
 .env
 .vscode
+.claude
+AGENTS.md
+CLAUDE.md
+openspec
