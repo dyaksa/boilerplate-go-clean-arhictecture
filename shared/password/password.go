@@ -6,9 +6,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-func HashPassword(password string, cost int) (string, error) {
+func HashPassword(password string) (string, error) {
 	hashed := sha256.Sum256([]byte(password))
-	pass, err := bcrypt.GenerateFromPassword(hashed[:], cost)
+	pass, err := bcrypt.GenerateFromPassword(hashed[:], bcrypt.DefaultCost)
 	return string(pass), err
 }
 

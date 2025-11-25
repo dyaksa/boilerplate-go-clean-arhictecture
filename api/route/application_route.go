@@ -25,6 +25,7 @@ func NewApplicationRoute(env *bootstrap.Env, timeout time.Duration, mongodb mong
 		ApplicationUsecase: applicationUsecase,
 	}
 
+	applicationGroup.GET("/", applicatonController.GetAllApplications)
 	applicationGroup.POST("/", applicatonController.CreateApplication)
 	applicationGroup.POST("/regenerate/:application_id", applicatonController.RegenerateClientSecret)
 }

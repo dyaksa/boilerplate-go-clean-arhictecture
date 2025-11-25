@@ -26,7 +26,7 @@ func (c *ApplicationController) CreateApplication(ctx *gin.Context) {
 }
 
 func (c *ApplicationController) RegenerateClientSecret(ctx *gin.Context) {
-	appID := ctx.Param("app_id")
+	appID := ctx.Param("application_id")
 	newSecret, err := c.ApplicationUsecase.RegenerateClientSecret(ctx.Request.Context(), appID)
 	if err != nil {
 		ctx.JSON(500, gin.H{"error": err.Error()})
@@ -36,5 +36,22 @@ func (c *ApplicationController) RegenerateClientSecret(ctx *gin.Context) {
 	ctx.JSON(200, gin.H{
 		"message":           "client secret regenerated successfully",
 		"new_client_secret": newSecret,
+	})
+}
+
+func (c *ApplicationController) GetAllApplications(ctx *gin.Context) {
+	var query presenter.QueryGetAllApplication
+	if err := ctx.ShouldBindQuery(&query); err != nil {
+		ctx.JSON(400, gin.H{"error": err.Error()})
+	}
+
+	apps, err := c.ApplicationUsecase.GetAllApplications(ctx.Request.Context(), query)
+	if err != nil {
+		ctx.JSON(500, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(200, gin.H{
+		"data": apps,
 	})
 }

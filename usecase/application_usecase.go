@@ -19,19 +19,39 @@ type applicationUsecase struct {
 	tenantRepository      domain.TenantRepository
 }
 
-// GetAllApplications implements domain.ApplicationUsecase.
-func (a *applicationUsecase) GetAllApplications(ctx context.Context) ([]*presenter.GetAllApplicationResponseFormatter, error) {
-	panic("unimplemented")
+func (a *applicationUsecase) GetAllApplications(ctx context.Context, query presenter.QueryGetAllApplication) ([]*presenter.GetAllApplicationResponseFormatter, error) {
+	filters := query.ApplyFilters()
+	applications, err := a.applicationRepository.GetAllApplications(ctx, filters)
+	if err != nil {
+		return nil, err
+	}
+
+	var response []*presenter.GetAllApplicationResponseFormatter
+	for _, app := range applications {
+		response = append(response, &presenter.GetAllApplicationResponseFormatter{
+			ID:        app.ID.String(),
+			Name:      app.Name,
+			Status:    string(app.Status),
+			CreatedAt: app.CreatedAt.Time.Format(time.RFC3339Nano),
+			UpdatedAt: app.UpdatedAt.Time.Format(time.RFC3339Nano),
+		})
+	}
+
+	return response, nil
 }
 
 func (a *applicationUsecase) RegenerateClientSecret(ctx context.Context, appID string) (string, error) {
+	if err := uuid.Validate(appID); err != nil {
+		return "", errors.New("invalid application ID format")
+	}
+
 	_, err := a.applicationRepository.GetApplicationByID(ctx, appID)
 	if err != nil {
 		return "", err
 	}
 
 	newClientSecret := helpers.GenerateClientSecret()
-	newClientSecretHash, err := password.HashPassword(newClientSecret, 10)
+	newClientSecretHash, err := password.HashPassword(newClientSecret)
 	if err != nil {
 		return "", err
 	}
@@ -61,8 +81,9 @@ func (a *applicationUsecase) CreateApplication(ctx context.Context, body *presen
 		return err
 	}
 
+	clientId := helpers.GenerateClientID()
 	clientSecret := helpers.GenerateClientSecret()
-	clientSecretHashed, err := password.HashPassword(clientSecret, 10)
+	clientSecretHashed, err := password.HashPassword(clientSecret)
 	if err != nil {
 		return err
 	}
@@ -72,7 +93,7 @@ func (a *applicationUsecase) CreateApplication(ctx context.Context, body *presen
 		TenantID:         uuid.MustParse(existTenant.ID.String()),
 		Name:             body.Name,
 		RedirectURI:      body.RedirectURI,
-		ClientID:         helpers.GenerateCliendID(),
+		ClientID:         clientId,
 		ClientSecretHash: clientSecretHashed,
 		Status:           domain.ApplicationStatusActive,
 		CreatedAt: null.NullTime{

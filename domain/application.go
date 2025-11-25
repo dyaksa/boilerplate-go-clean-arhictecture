@@ -33,7 +33,7 @@ type Application struct {
 
 type ApplicationRepository interface {
 	CreateApplication(ctx context.Context, app *Application) error
-	GetAllApplications(ctx context.Context) ([]*Application, error)
+	GetAllApplications(ctx context.Context, filter map[string]interface{}) ([]*Application, error)
 	GetApplicationByClientID(ctx context.Context, clientID string) (*Application, error)
 	GetApplicationByID(ctx context.Context, id string) (*Application, error)
 	UpdateApplicationByID(ctx context.Context, app map[string]interface{}, id string) error
@@ -41,7 +41,8 @@ type ApplicationRepository interface {
 
 type ApplicationUsecase interface {
 	CreateApplication(ctx context.Context, body *presenter.CreateApplicationRequest) error
-	GetAllApplications(ctx context.Context) ([]*presenter.GetAllApplicationResponseFormatter, error)
+	GetAllApplications(ctx context.Context, query presenter.QueryGetAllApplication) ([]*presenter.GetAllApplicationResponseFormatter, error)
 	GetApplicationByClientID(ctx context.Context, clientID string) (*Application, error)
 	RegenerateClientSecret(ctx context.Context, appID string) (string, error)
+	// AssignProviderToApplication(ctx context.Context, appID string, providerCodes []string) error
 }

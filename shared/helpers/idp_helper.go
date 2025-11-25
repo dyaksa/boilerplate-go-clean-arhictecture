@@ -36,7 +36,7 @@ func GenerateClientSecret() string {
 	return fmt.Sprintf("%s-%s", timestampHex, signature)
 }
 
-func GenerateCliendID() string {
+func GenerateClientID() string {
 	timestampHex := fmt.Sprintf("%x", time.Now().Unix())
 	randomPart := crypt.GenerateBaseg62(16)
 

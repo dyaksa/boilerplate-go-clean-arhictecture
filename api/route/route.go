@@ -19,4 +19,5 @@ func Setup(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, rdb redis
 	NewIdpRoute(env, timeout, db, mongodb, rdb, l, crypto, publicGroup)
 	NewTenantRoute(env, timeout, mongodb, l, crypto, publicGroup)
 	NewApplicationRoute(env, timeout, mongodb, rdb, l, crypto, publicGroup)
+	NewProviderRoute(env, timeout, mongodb, rdb, l, crypto, publicGroup)
 }
