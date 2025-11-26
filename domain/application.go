@@ -44,5 +44,5 @@ type ApplicationUsecase interface {
 	GetAllApplications(ctx context.Context, query presenter.QueryGetAllApplication) ([]*presenter.GetAllApplicationResponseFormatter, error)
 	GetApplicationByClientID(ctx context.Context, clientID string) (*Application, error)
 	RegenerateClientSecret(ctx context.Context, appID string) (string, error)
-	// AssignProviderToApplication(ctx context.Context, appID string, providerCodes []string) error
+	AssignProviderToApplication(ctx context.Context, body *presenter.AssignProviderToApplicationRequest) error
 }

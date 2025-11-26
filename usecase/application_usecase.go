@@ -7,16 +7,63 @@ import (
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/null"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/helpers"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/password"
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type applicationUsecase struct {
 	applicationRepository domain.ApplicationRepository
+	providerRepository    domain.ProviderRepository
 	tenantRepository      domain.TenantRepository
+}
+
+func (a *applicationUsecase) AssignProviderToApplication(ctx context.Context, body *presenter.AssignProviderToApplicationRequest) error {
+	existProvider, err := a.providerRepository.GetProviderByCode(ctx, body.ProviderCode)
+	switch {
+	case errors.Is(err, mongo.ErrNoDocuments):
+		return errtax.New(errtax.NOT_FOUND, "provider not found")
+	case err != nil:
+		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
+	}
+
+	existApplication, err := a.applicationRepository.GetApplicationByID(ctx, body.ApplicationID)
+	switch {
+	case errors.Is(err, mongo.ErrNoDocuments):
+		return errtax.New(errtax.NOT_FOUND, "application not found")
+	case err != nil:
+		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
+	}
+
+	providerData := bson.M{
+		"id":             existProvider.ID,
+		"code":           existProvider.Code,
+		"name":           existProvider.Name,
+		"category":       existProvider.Category,
+		"credentialType": existProvider.CredentialType,
+		"status":         true,
+		"assigned_at":    time.Now(),
+	}
+
+	existApplication.Providers = append(existApplication.Providers, providerData)
+
+	updatedData := bson.M{
+		"providers": existApplication.Providers,
+		"updated_at": null.NullTime{
+			Time:  time.Now(),
+			Valid: true,
+		},
+	}
+
+	if err := a.applicationRepository.UpdateApplicationByID(ctx, updatedData, body.ApplicationID); err != nil {
+		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
+	}
+
+	return nil
 }
 
 func (a *applicationUsecase) GetAllApplications(ctx context.Context, query presenter.QueryGetAllApplication) ([]*presenter.GetAllApplicationResponseFormatter, error) {
@@ -32,6 +79,7 @@ func (a *applicationUsecase) GetAllApplications(ctx context.Context, query prese
 			ID:        app.ID.String(),
 			Name:      app.Name,
 			Status:    string(app.Status),
+			Providers: app.Providers,
 			CreatedAt: app.CreatedAt.Time.Format(time.RFC3339Nano),
 			UpdatedAt: app.UpdatedAt.Time.Format(time.RFC3339Nano),
 		})
@@ -121,9 +169,11 @@ func (a *applicationUsecase) GetApplicationByClientID(ctx context.Context, clien
 func NewApplicationUsecase(
 	applicationRepository domain.ApplicationRepository,
 	tenantRepository domain.TenantRepository,
+	providerRepository domain.ProviderRepository,
 ) domain.ApplicationUsecase {
 	return &applicationUsecase{
 		applicationRepository: applicationRepository,
 		tenantRepository:      tenantRepository,
+		providerRepository:    providerRepository,
 	}
 }

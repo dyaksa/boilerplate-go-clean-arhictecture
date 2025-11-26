@@ -13,12 +13,18 @@ type CreateApplicationRequest struct {
 	RedirectURI string `json:"redirect_uri" binding:"required,url"`
 }
 
+type AssignProviderToApplicationRequest struct {
+	ProviderCode  string `json:"provider_code" binding:"required"`
+	ApplicationID string `json:"application_id" binding:"required,uuid"`
+}
+
 type GetAllApplicationResponseFormatter struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Status    string `json:"status"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID        string      `json:"id"`
+	Name      string      `json:"name"`
+	Status    string      `json:"status"`
+	Providers interface{} `json:"providers,omitempty"`
+	CreatedAt string      `json:"created_at"`
+	UpdatedAt string      `json:"updated_at"`
 }
 
 type QueryGetAllApplication struct {

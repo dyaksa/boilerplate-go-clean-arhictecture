@@ -3,6 +3,7 @@ package controller
 import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
 	"github.com/gin-gonic/gin"
 )
 
@@ -54,4 +55,17 @@ func (c *ApplicationController) GetAllApplications(ctx *gin.Context) {
 	ctx.JSON(200, gin.H{
 		"data": apps,
 	})
+}
+
+func (c *ApplicationController) AssignProviderToApplication(ctx *gin.Context) {
+	var body presenter.AssignProviderToApplicationRequest
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		errtax.Return(errtax.E(errtax.BAD_REQUEST, "invalid request body", err))
+	}
+
+	if err := c.ApplicationUsecase.AssignProviderToApplication(ctx.Request.Context(), &body); err != nil {
+		errtax.Return(err)
+	}
+
+	ctx.JSON(200, gin.H{"message": "provider assigned to application successfully"})
 }

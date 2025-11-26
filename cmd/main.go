@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/middleware"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/route"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
@@ -30,10 +31,11 @@ func main() {
 
 	timeout := time.Duration(env.ContextTimeout) * time.Second
 
+	router.Use(middleware.ErrorMiddleware())
 	route.Setup(env, timeout, db, rdb, mongodb.Database(app.Env.MongoDB), l, crypto, router)
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%s", env.Port),
-		Handler: router.Handler(),
+		Handler: router,
 	}
 
 	l.Info("server running is running ", log.String("PORT : ", env.Port))

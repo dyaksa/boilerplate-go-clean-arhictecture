@@ -2,11 +2,11 @@ package usecase
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/null"
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -23,7 +23,7 @@ func (p *providerUsecase) CreateProvider(ctx context.Context, body *presenter.Cr
 	}
 
 	if existProvider != nil {
-		return fmt.Errorf("provider %s has been exist", body.Code)
+		return errtax.New(errtax.CONFLICT, "provider has been exists")
 	}
 
 	newProvider := &domain.Providers{

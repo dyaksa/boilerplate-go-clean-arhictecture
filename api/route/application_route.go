@@ -19,7 +19,8 @@ func NewApplicationRoute(env *bootstrap.Env, timeout time.Duration, mongodb mong
 
 	applicationRepository := repository.NewApplicationRepository(mongodb)
 	tenantRepository := repository.NewTenantRepository(mongodb)
-	applicationUsecase := usecase.NewApplicationUsecase(applicationRepository, tenantRepository)
+	providerRepository := repository.NewProviderRepository(mongodb)
+	applicationUsecase := usecase.NewApplicationUsecase(applicationRepository, tenantRepository, providerRepository)
 
 	applicatonController := &controller.ApplicationController{
 		ApplicationUsecase: applicationUsecase,
@@ -28,4 +29,5 @@ func NewApplicationRoute(env *bootstrap.Env, timeout time.Duration, mongodb mong
 	applicationGroup.GET("/", applicatonController.GetAllApplications)
 	applicationGroup.POST("/", applicatonController.CreateApplication)
 	applicationGroup.POST("/regenerate/:application_id", applicatonController.RegenerateClientSecret)
+	applicationGroup.POST("/assign-provider", applicatonController.AssignProviderToApplication)
 }
