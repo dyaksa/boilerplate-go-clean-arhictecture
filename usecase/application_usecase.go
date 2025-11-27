@@ -9,6 +9,7 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/null"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/pagination"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/helpers"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/password"
 	"github.com/google/uuid"
@@ -40,7 +41,6 @@ func (a *applicationUsecase) AssignProviderToApplication(ctx context.Context, bo
 	}
 
 	providerData := bson.M{
-		"id":             existProvider.ID,
 		"code":           existProvider.Code,
 		"name":           existProvider.Name,
 		"category":       existProvider.Category,
@@ -49,14 +49,8 @@ func (a *applicationUsecase) AssignProviderToApplication(ctx context.Context, bo
 		"assigned_at":    time.Now(),
 	}
 
-	existApplication.Providers = append(existApplication.Providers, providerData)
-
 	updatedData := bson.M{
-		"providers": existApplication.Providers,
-		"updated_at": null.NullTime{
-			Time:  time.Now(),
-			Valid: true,
-		},
+		"providers": append(existApplication.Providers, providerData),
 	}
 
 	if err := a.applicationRepository.UpdateApplicationByID(ctx, updatedData, body.ApplicationID); err != nil {
@@ -88,6 +82,31 @@ func (a *applicationUsecase) GetAllApplications(ctx context.Context, query prese
 	return response, nil
 }
 
+func (a *applicationUsecase) GetAllApplicationsPaginated(ctx context.Context, query presenter.QueryGetAllApplication) ([]*presenter.GetAllApplicationResponseFormatter, pagination.PaginationMetadata, error) {
+	params := pagination.ParsePagination(query.PaginationParams)
+
+	filters := query.ApplyFilters()
+	applications, total, err := a.applicationRepository.GetAllApplicationsPaginated(ctx, filters, params)
+	if err != nil {
+		return nil, pagination.PaginationMetadata{}, err
+	}
+
+	var response []*presenter.GetAllApplicationResponseFormatter
+	for _, app := range applications {
+		response = append(response, &presenter.GetAllApplicationResponseFormatter{
+			ID:        app.ID.String(),
+			Name:      app.Name,
+			Status:    string(app.Status),
+			Providers: app.Providers,
+			CreatedAt: app.CreatedAt.Time.Format(time.RFC3339Nano),
+			UpdatedAt: app.UpdatedAt.Time.Format(time.RFC3339Nano),
+		})
+	}
+
+	metadata := pagination.BuildPaginationMetadata(params.Page, params.Limit, total)
+	return response, metadata, nil
+}
+
 func (a *applicationUsecase) RegenerateClientSecret(ctx context.Context, appID string) (string, error) {
 	if err := uuid.Validate(appID); err != nil {
 		return "", errors.New("invalid application ID format")
@@ -104,12 +123,8 @@ func (a *applicationUsecase) RegenerateClientSecret(ctx context.Context, appID s
 		return "", err
 	}
 
-	updateData := map[string]interface{}{
+	updateData := bson.M{
 		"client_secret_hash": newClientSecretHash,
-		"updated_at": null.NullTime{
-			Time:  time.Now(),
-			Valid: true,
-		},
 	}
 
 	if err := a.applicationRepository.UpdateApplicationByID(ctx, updateData, appID); err != nil {

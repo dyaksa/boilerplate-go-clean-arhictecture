@@ -3,6 +3,7 @@ package presenter
 import (
 	"strings"
 
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/pagination"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -28,8 +29,9 @@ type GetAllApplicationResponseFormatter struct {
 }
 
 type QueryGetAllApplication struct {
-	TenantID string `form:"tenant_id" binding:"omitempty,uuid"`
-	Between  string `form:"between" binding:"omitempty,datetime=2006-01-02"`
+	pagination.PaginationParams `form:",inline"`
+	TenantID                     string `form:"tenant_id" binding:"omitempty,uuid"`
+	Between                      string `form:"between" binding:"omitempty,datetime=2006-01-02"`
 }
 
 func (q *QueryGetAllApplication) ApplyFilters() map[string]interface{} {

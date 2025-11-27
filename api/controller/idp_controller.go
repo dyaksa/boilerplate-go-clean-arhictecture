@@ -6,6 +6,8 @@ import (
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/response"
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,15 +21,12 @@ func (ic *IdpController) GooglePreLogin(ctx *gin.Context) {
 		ApplicationID: ctx.GetString("application_id"),
 	}
 
-	response, err := ic.IdpUsecase.GooglePreLogin(context.Background(), tenantApplication)
+	result, err := ic.IdpUsecase.GooglePreLogin(context.Background(), tenantApplication)
 	if err != nil {
-		ctx.JSON(500, gin.H{"error": err.Error()})
-		return
+		errtax.Return(err)
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{
-		"data": response,
-	})
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusOK, "retrieved pre login url", result)
 }
 
 func (ic *IdpController) GoogleLogin(ctx *gin.Context) {

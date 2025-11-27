@@ -28,8 +28,10 @@ func NewIdpRoute(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, mon
 	})
 
 	ssoStateRepository := repository.NewSsoStateRepository(rdb)
+	applicationRepository := repository.NewApplicationRepository(mongodb)
+
 	idpController := &controller.IdpController{
-		IdpUsecase: usecase.NewIdpUsecase(ssoStateRepository),
+		IdpUsecase: usecase.NewIdpUsecase(ssoStateRepository, applicationRepository),
 	}
 
 	idGroup.GET("/google/pre-login", tenantMiddleware.Middleware(), idpController.GooglePreLogin)

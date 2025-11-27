@@ -13,7 +13,8 @@ import (
 )
 
 type idpUsecase struct {
-	ssoStateRepository domain.SSOStateRepository
+	ssoStateRepository    domain.SSOStateRepository
+	applicationRepository domain.ApplicationRepository
 }
 
 func (i *idpUsecase) GoogleCallback(ctx context.Context, queryParams presenter.GoogleCallbackResponse) (string, error) {
@@ -59,6 +60,11 @@ func (i *idpUsecase) GoogleLogin(ctx context.Context, queryParams presenter.Goog
 func (i *idpUsecase) GooglePreLogin(ctx context.Context, tenantApplication presenter.TenantApplication) (*presenter.GooglePreLoginResponse, error) {
 	var response = new(presenter.GooglePreLoginResponse)
 
+	ok, err := i.applicationRepository.FindOneProviderActiveInApplication(ctx, tenantApplication.ApplicationID, "google")
+	if err != nil && !ok {
+		return nil, err
+	}
+
 	state := helpers.GenerateSSOState("CrhtSokxEqWzv8TVxT40iRfySdUAMaz3", "app_hvmfan_1757920716")
 	ssoStateData := domain.SSOState{
 		ApplicationID: tenantApplication.ApplicationID,
@@ -75,8 +81,12 @@ func (i *idpUsecase) GooglePreLogin(ctx context.Context, tenantApplication prese
 	return response, nil
 }
 
-func NewIdpUsecase(ssoStateRepository domain.SSOStateRepository) domain.IdpUsecase {
+func NewIdpUsecase(
+	ssoStateRepository domain.SSOStateRepository,
+	applicationRepository domain.ApplicationRepository,
+) domain.IdpUsecase {
 	return &idpUsecase{
-		ssoStateRepository: ssoStateRepository,
+		ssoStateRepository:    ssoStateRepository,
+		applicationRepository: applicationRepository,
 	}
 }

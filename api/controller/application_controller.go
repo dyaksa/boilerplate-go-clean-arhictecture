@@ -1,9 +1,12 @@
 package controller
 
 import (
+	"net/http"
+
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/response"
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,28 +17,24 @@ type ApplicationController struct {
 func (c *ApplicationController) CreateApplication(ctx *gin.Context) {
 	var body presenter.CreateApplicationRequest
 	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
+		errtax.Return(errtax.E(errtax.BAD_REQUEST, "invalid request body", err))
 	}
 
 	if err := c.ApplicationUsecase.CreateApplication(ctx.Request.Context(), &body); err != nil {
-		ctx.JSON(500, gin.H{"error": err.Error()})
-		return
+		errtax.Return(err)
 	}
 
-	ctx.JSON(201, gin.H{"message": "application created successfully"})
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusCreated, "Application created successfully", nil)
 }
 
 func (c *ApplicationController) RegenerateClientSecret(ctx *gin.Context) {
 	appID := ctx.Param("application_id")
 	newSecret, err := c.ApplicationUsecase.RegenerateClientSecret(ctx.Request.Context(), appID)
 	if err != nil {
-		ctx.JSON(500, gin.H{"error": err.Error()})
-		return
+		errtax.Return(err)
 	}
 
-	ctx.JSON(200, gin.H{
-		"message":           "client secret regenerated successfully",
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusOK, "Client secret regenerated successfully", gin.H{
 		"new_client_secret": newSecret,
 	})
 }
@@ -43,18 +42,15 @@ func (c *ApplicationController) RegenerateClientSecret(ctx *gin.Context) {
 func (c *ApplicationController) GetAllApplications(ctx *gin.Context) {
 	var query presenter.QueryGetAllApplication
 	if err := ctx.ShouldBindQuery(&query); err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
+		errtax.Return(errtax.E(errtax.BAD_REQUEST, "invalid body json", err))
 	}
 
-	apps, err := c.ApplicationUsecase.GetAllApplications(ctx.Request.Context(), query)
+	apps, metadata, err := c.ApplicationUsecase.GetAllApplicationsPaginated(ctx.Request.Context(), query)
 	if err != nil {
-		ctx.JSON(500, gin.H{"error": err.Error()})
-		return
+		errtax.Return(err)
 	}
 
-	ctx.JSON(200, gin.H{
-		"data": apps,
-	})
+	response.NewResponseBuilder(ctx).SendPaginated(ctx, http.StatusOK, "retrieved applications successfully", apps, metadata)
 }
 
 func (c *ApplicationController) AssignProviderToApplication(ctx *gin.Context) {
@@ -67,5 +63,5 @@ func (c *ApplicationController) AssignProviderToApplication(ctx *gin.Context) {
 		errtax.Return(err)
 	}
 
-	ctx.JSON(200, gin.H{"message": "provider assigned to application successfully"})
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusOK, "assign provider successfully", nil)
 }

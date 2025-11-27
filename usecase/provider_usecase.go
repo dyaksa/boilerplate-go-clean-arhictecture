@@ -26,7 +26,7 @@ func (p *providerUsecase) CreateProvider(ctx context.Context, body *presenter.Cr
 		return errtax.New(errtax.CONFLICT, "provider has been exists")
 	}
 
-	newProvider := &domain.Providers{
+	newProvider := &domain.Provider{
 		ID:             uuid.New(),
 		Code:           body.Code,
 		Name:           body.Name,

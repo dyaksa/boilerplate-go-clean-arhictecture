@@ -27,7 +27,7 @@ const (
 	ProviderCredentialPhone    ProviderCredentialType = "phone"
 )
 
-type Providers struct {
+type Provider struct {
 	ID             uuid.UUID              `bson:"_id"`
 	Code           string                 `bson:"code"`
 	Name           string                 `bson:"name"`
@@ -40,10 +40,11 @@ type Providers struct {
 }
 
 type ProviderRepository interface {
-	CreateProvider(ctx context.Context, provider *Providers) error
-	GetAllProviders(ctx context.Context, filter bson.M) ([]*Providers, error)
-	GetProviderByCode(ctx context.Context, code string) (*Providers, error)
-	GetProviderByID(ctx context.Context, id string) (*Providers, error)
+	CreateProvider(ctx context.Context, provider *Provider) error
+	GetAllProviders(ctx context.Context, filter bson.M) ([]*Provider, error)
+	GetProviderByCode(ctx context.Context, code string) (*Provider, error)
+	GetProviderByID(ctx context.Context, id string) (*Provider, error)
+	ProviderIsActive(ctx context.Context, code string) (bool, error)
 }
 
 type ProviderUsecase interface {
