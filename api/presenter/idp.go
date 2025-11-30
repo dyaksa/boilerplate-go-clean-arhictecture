@@ -45,3 +45,19 @@ type TokenDataGoogle struct {
 	AccessToken string `json:"access_token"`
 	IDToken     string `json:"id_token"`
 }
+
+type GetTokenRequest struct {
+	Code          string `form:"code" binding:"required"`
+	ApplicationID string `form:"application_id" binding:"required"`
+	TenantID      string `form:"tenant_id" binding:"required"`
+}
+
+type GetTokenResponse struct {
+	Token string `json:"token"`
+}
+
+type GetUserProfileResponse struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}

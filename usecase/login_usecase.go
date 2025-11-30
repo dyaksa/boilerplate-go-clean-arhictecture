@@ -28,7 +28,7 @@ func (lu *loginUsecase) GetUserByEmail(ctx context.Context, email_bidx string) (
 	defer cancel()
 
 	email := lu.crypto.HashString(email_bidx)
-	return lu.userRepository.GetUserByEmail(ctx, email)
+	return lu.userRepository.GetUserByEmailHash(ctx, email)
 }
 
 func (lu *loginUsecase) CreateAccessToken(user *domain.User, secret string, expiry int) (accessToken string, err error) {

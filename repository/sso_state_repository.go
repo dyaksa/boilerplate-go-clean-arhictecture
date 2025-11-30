@@ -12,7 +12,7 @@ import (
 )
 
 type ssoStateRepository struct {
-	rdb redis.Client
+	rdb redis.Database
 }
 
 func getKey(state string) string {
@@ -21,12 +21,12 @@ func getKey(state string) string {
 
 func (s *ssoStateRepository) DeleteState(ctx context.Context, state string) error {
 	key := getKey(state)
-	return s.rdb.Database().Delete(ctx, key)
+	return s.rdb.Delete(ctx, key)
 }
 
 func (s *ssoStateRepository) GetState(ctx context.Context, state string) (*domain.SSOState, error) {
 	key := getKey(state)
-	result, err := s.rdb.Database().Get(ctx, key)
+	result, err := s.rdb.Get(ctx, key)
 	switch {
 	case errors.Is(err, redisv9.Nil):
 		return nil, errtax.New(errtax.NOT_FOUND, err.Error())
@@ -49,14 +49,14 @@ func (s *ssoStateRepository) SaveState(ctx context.Context, state string, data *
 		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
 	}
 
-	_, err = s.rdb.Database().SetNX(ctx, key, bytes, data.ExpiresAt)
+	_, err = s.rdb.SetNX(ctx, key, bytes, data.ExpiresAt)
 	if err != nil {
 		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
 	}
 	return nil
 }
 
-func NewSsoStateRepository(rdb redis.Client) domain.SSOStateRepository {
+func NewSsoStateRepository(rdb redis.Database) domain.SSOStateRepository {
 	return &ssoStateRepository{
 		rdb: rdb,
 	}

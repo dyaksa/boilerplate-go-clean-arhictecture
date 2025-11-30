@@ -8,6 +8,8 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/mongodb"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/redis"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/aesx"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/hmacx"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log/logrus"
 	"github.com/gin-gonic/gin"
@@ -23,6 +25,8 @@ type Application struct {
 	Redis    redis.Client
 	Producer kafka.Producer
 	Mongo    mongodb.Client
+	Aesx     aesx.Aesx
+	Hmacx    hmacx.Hmacx
 }
 
 func App(ctx context.Context) *Application {
@@ -45,6 +49,8 @@ func App(ctx context.Context) *Application {
 	app.Crypto = NewDerivaleCrypto(app.Log)
 	app.Redis = NewRedisClient(app.Env, app.Log)
 	app.Mongo = NewMongoClient(app.Env, app.Log)
+	app.Aesx = NewAESX(app.Env)
+	app.Hmacx = NewHMACX(app.Env)
 
 	if sp, err := NewKafkaSyncProducer(app.Env, app.Log); err != nil {
 		app.Log.Warn("failed to init kafka sync producer", log.Error("error", err))

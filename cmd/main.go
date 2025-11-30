@@ -28,11 +28,13 @@ func main() {
 	mongodb := app.Mongo
 	crypto := app.Crypto
 	rdb := app.Redis
+	aesx := app.Aesx
+	hmacx := app.Hmacx
 
 	timeout := time.Duration(env.ContextTimeout) * time.Second
 
 	router.Use(middleware.ErrorMiddleware())
-	route.Setup(env, timeout, db, rdb, mongodb.Database(app.Env.MongoDB), l, crypto, router)
+	route.Setup(env, timeout, db, rdb, mongodb.Database(app.Env.MongoDB), l, crypto, aesx, hmacx, router)
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%s", env.Port),
 		Handler: router,

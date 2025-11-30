@@ -64,6 +64,12 @@ type Env struct {
 	MongoUser string `env:"MONGO_USER" default:"admin"`
 	MongoPass string `env:"MONGO_PASS" default:"password"`
 	MongoDB   string `env:"MONGO_DB" default:"sso-management"`
+
+	CryptoAESKey  string `env:"CRYPTO_AES_KEY" default:""`
+	CryptoHMACKey string `env:"CRYPTO_HMAC_KEY" default:""`
+
+	JWTAccessTokenSecret  string `env:"JWT_ACCESS_TOKEN_SECRET" default:"AccessTokenSecretKey123"`
+	JWTRefreshTokenSecret string `env:"JWT_REFRESH_TOKEN_SECRET" default:"RefreshTokenSecretKey123"`
 }
 
 func NewEnv(ctx context.Context) *Env {

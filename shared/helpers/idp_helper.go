@@ -3,6 +3,7 @@ package helpers
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/crypt"
@@ -17,7 +18,7 @@ func GenerateSSOState(secret, id string) string {
 	return fmt.Sprintf("%s-%s.%s", timestampHex, payload, signature)
 }
 
-func GenarateAuthCode(secret, id string) string {
+func GenerateAuthCode(secret, id string) string {
 	timestampHex := fmt.Sprintf("%x", time.Now().Unix())
 	randomPart := crypt.GenerateBaseg62(12)
 	payload := fmt.Sprintf("%s-%s-%s", timestampHex, randomPart, id)
@@ -41,4 +42,12 @@ func GenerateClientID() string {
 	randomPart := crypt.GenerateBaseg62(16)
 
 	return fmt.Sprintf("%s-%s", timestampHex, randomPart)
+}
+
+func BuildCallbackRedirectURI(baseUrl, authCode string) string {
+	ok := strings.HasSuffix(baseUrl, "/")
+	if ok {
+		return fmt.Sprintf("%s?code=%s", baseUrl, authCode)
+	}
+	return fmt.Sprintf("%s?code=%s", baseUrl, authCode)
 }

@@ -52,13 +52,39 @@ func (ic *IdpController) GoogleCallback(ctx *gin.Context) {
 		return
 	}
 
-	token, err := ic.IdpUsecase.GoogleCallback(context.Background(), queryParams)
+	redirectURI, err := ic.IdpUsecase.GoogleCallback(context.Background(), queryParams)
 	if err != nil {
 		ctx.JSON(500, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{
-		"token": token,
-	})
+	ctx.Redirect(http.StatusTemporaryRedirect, redirectURI)
+}
+
+func (ic *IdpController) GetToken(ctx *gin.Context) {
+	var queryParams presenter.GetTokenRequest
+	queryParams.ApplicationID = ctx.GetString("application_id")
+	queryParams.TenantID = ctx.GetString("tenant_id")
+
+	if err := ctx.ShouldBindQuery(&queryParams); err != nil {
+		errtax.Return(errtax.E(errtax.BAD_REQUEST, "invalid query params", err))
+	}
+
+	result, err := ic.IdpUsecase.GetToken(context.Background(), queryParams)
+	if err != nil {
+		errtax.Return(err)
+	}
+
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusOK, "retrieved token successfully", result)
+}
+
+func (ic *IdpController) GetUserProfile(ctx *gin.Context) {
+	userID := ctx.GetString("user_id")
+
+	result, err := ic.IdpUsecase.GetUserProfile(context.Background(), userID)
+	if err != nil {
+		errtax.Return(err)
+	}
+
+	response.NewResponseBuilder(ctx).SendSuccess(ctx, http.StatusOK, "retrieved user profile successfully", result)
 }

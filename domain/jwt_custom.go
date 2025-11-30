@@ -6,7 +6,9 @@ import (
 )
 
 type JwtCustomClaims struct {
-	ID   uuid.UUID `json:"uuid"`
-	Name string    `json:"name"`
+	ID            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	TenantID      string    `json:"tenant_id,omitempty"`
+	ApplicationID string    `json:"application_id,omitempty"`
 	jwt.StandardClaims
 }

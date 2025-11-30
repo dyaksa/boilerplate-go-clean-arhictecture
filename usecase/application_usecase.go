@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/presenter"
@@ -24,20 +25,23 @@ type applicationUsecase struct {
 }
 
 func (a *applicationUsecase) AssignProviderToApplication(ctx context.Context, body *presenter.AssignProviderToApplicationRequest) error {
+	hasProvider, err := a.applicationRepository.FindOneProviderActiveInApplication(ctx, body.ApplicationID, body.ProviderCode)
+	if err != nil {
+		return err
+	}
+
+	if hasProvider {
+		return errtax.New(errtax.CONFLICT, fmt.Sprintf("provider: %s has been assigned to application", body.ProviderCode))
+	}
+
 	existProvider, err := a.providerRepository.GetProviderByCode(ctx, body.ProviderCode)
-	switch {
-	case errors.Is(err, mongo.ErrNoDocuments):
-		return errtax.New(errtax.NOT_FOUND, "provider not found")
-	case err != nil:
-		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
+	if err != nil {
+		return err
 	}
 
 	existApplication, err := a.applicationRepository.GetApplicationByID(ctx, body.ApplicationID)
-	switch {
-	case errors.Is(err, mongo.ErrNoDocuments):
-		return errtax.New(errtax.NOT_FOUND, "application not found")
-	case err != nil:
-		return errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
+	if err != nil {
+		return err
 	}
 
 	providerData := bson.M{
