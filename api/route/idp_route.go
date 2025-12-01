@@ -5,6 +5,7 @@ import (
 
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/controller"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/middleware"
+	"github.com/dyaksa/boilerplate-go-clean-arhictecture/application/query"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/mongodb"
@@ -21,14 +22,15 @@ import (
 func NewIdpRoute(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, mongodb mongodb.Database, rdb redis.Client, l log.Logger, crypto crypto.Crypto, aesx aesx.Aesx, hmacx hmacx.Hmacx, group *gin.RouterGroup) {
 	idGroup := group.Group("/idp")
 
-	tenantMiddleware := middleware.NewTenantMiddleware(&middleware.TenantMiddlewareConfig{
-		Cache:   rdb.Database(),
-		MongoDB: mongodb,
-		ErrorHandler: func(ctx *gin.Context) {
-			ctx.AbortWithStatusJSON(401, gin.H{"error": "unauthorized x-client-id or x-secret-key"})
-		},
+	queryHandler := query.NewGetApplicationByClientIDQuery(mongodb, rdb.Database())
+
+	tenantMiddleware := middleware.TenantMiddleware(&middleware.TenantMiddlewareConfig{
+		QueryHandler: queryHandler,
 	})
-	ssoAuthMiddleware := middleware.NewSSOAuthMiddleware(env)
+
+	ssoAuthMiddleware := middleware.SSOAuthMiddleware(&middleware.SSOAuthMiddlewareConfig{
+		Env: env,
+	})
 
 	ssoStateRepository := repository.NewSsoStateRepository(rdb.Database())
 	applicationRepository := repository.NewApplicationRepository(mongodb)
@@ -39,9 +41,9 @@ func NewIdpRoute(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, mon
 		IdpUsecase: usecase.NewIdpUsecase(ssoStateRepository, applicationRepository, userRepository, ssoAuthRepository, env),
 	}
 
-	idGroup.GET("/google/pre-login", tenantMiddleware.Middleware(), idpController.GooglePreLogin)
+	idGroup.GET("/google/pre-login", tenantMiddleware, idpController.GooglePreLogin)
 	idGroup.GET("/google/login", idpController.GoogleLogin)
 	idGroup.GET("/google/callback", idpController.GoogleCallback)
-	idGroup.GET("/token", tenantMiddleware.Middleware(), idpController.GetToken)
-	idGroup.GET("/user-profile", tenantMiddleware.Middleware(), ssoAuthMiddleware.Middleware(), idpController.GetUserProfile)
+	idGroup.GET("/token", tenantMiddleware, idpController.GetToken)
+	idGroup.GET("/user-profile", tenantMiddleware, ssoAuthMiddleware, idpController.GetUserProfile)
 }

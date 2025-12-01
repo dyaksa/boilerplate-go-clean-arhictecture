@@ -68,8 +68,12 @@ type Env struct {
 	CryptoAESKey  string `env:"CRYPTO_AES_KEY" default:""`
 	CryptoHMACKey string `env:"CRYPTO_HMAC_KEY" default:""`
 
-	JWTAccessTokenSecret  string `env:"JWT_ACCESS_TOKEN_SECRET" default:"AccessTokenSecretKey123"`
-	JWTRefreshTokenSecret string `env:"JWT_REFRESH_TOKEN_SECRET" default:"RefreshTokenSecretKey123"`
+	JWTAccessTokenSecret  string `env:"JWT_ACCESS_TOKEN_SECRET" default:""`
+	JWTRefreshTokenSecret string `env:"JWT_REFRESH_TOKEN_SECRET" default:""`
+
+	SSOStateHMACKey     string `env:"SSO_STATE_HMAC_KEY" default:""`
+	SSOAuthCodeHMACKey  string `env:"SSO_AUTH_CODE_HMAC_KEY" default:""`
+	ClientSecretHMACKey string `env:"CLIENT_SECRET_HMAC_KEY" default:""`
 }
 
 func NewEnv(ctx context.Context) *Env {

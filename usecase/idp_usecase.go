@@ -9,13 +9,10 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/errtax"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/null"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/tokenutils"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/helpers"
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/shared/oidc/googleid"
-	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 type idpUsecase struct {
@@ -67,7 +64,7 @@ func (i *idpUsecase) GetToken(ctx context.Context, queryParams presenter.GetToke
 		return nil, errtax.New(errtax.NOT_FOUND, "user can not exists")
 	}
 
-	token, err = tokenutils.CreateAccessTokenWithTenantApp(authUser, authData.TenantID, authData.ApplicationID, i.env.JWTAccessTokenSecret, 60)
+	token, err = tokenutils.CreateAccessTokenWithTenantApp(authUser, authData.TenantID, authData.ApplicationID, i.env.JWTAccessTokenSecret, 1)
 	if err != nil {
 		return nil, errtax.New(errtax.INTERNAL_SERVER_ERROR, err.Error())
 	}
@@ -81,77 +78,23 @@ func (i *idpUsecase) GetToken(ctx context.Context, queryParams presenter.GetToke
 }
 
 func (i *idpUsecase) GoogleCallback(ctx context.Context, queryParams presenter.GoogleCallbackResponse) (string, error) {
-	var (
-		token  string
-		state  *domain.SSOState
-		claims *presenter.Claims
-		user   *domain.User
-		err    error
-	)
+	orchestrator := NewCommandBuildRedirectURI()
 
-	state, err = i.ssoStateRepository.GetState(ctx, queryParams.State)
-
-	switch {
-	case errors.Is(err, redis.Nil):
-		return "", errors.New("invalid or expired state")
-	case err != nil:
-		return "", err
+	commandInput := CommandInput{
+		SSOStateRepository: i.ssoStateRepository,
+		UserRepository:     i.userRepository,
+		SSOAuthRepository:  i.ssoAuthRepository,
+		Code:               queryParams.Code,
+		State:              queryParams.State,
+		Env:                i.env,
 	}
 
-	token, err = googleid.ExchangeCodeForToken(queryParams.Code)
+	result, err := orchestrator.Execute(ctx, commandInput)
 	if err != nil {
 		return "", err
 	}
 
-	claims, err = googleid.ParseGoogleIDToken(token)
-	if err != nil {
-		return "", err
-	}
-
-	user, err = i.userRepository.GetUserByEmailHash(ctx, claims.Email)
-	if err != nil && err.Error() != mongo.ErrNoDocuments.Error() {
-		return "", err
-	}
-
-	if user == nil {
-		user = &domain.User{
-			ID:    uuid.New(),
-			Email: claims.Email,
-			Name:  claims.Name,
-			CreatedAt: null.NullTime{
-				Valid: true,
-				Time:  time.Now(),
-			},
-			UpdatedAt: null.NullTime{
-				Valid: false,
-				Time:  time.Time{},
-			},
-		}
-
-		if err := i.userRepository.CreateUser(ctx, user); err != nil {
-			return "", err
-		}
-	}
-
-	authCode := helpers.GenerateAuthCode("CrhtSokxEqWzv8TVxT40iRfySdUAMaz3", state.ApplicationID)
-
-	ssoAuthData := &domain.SSOAuth{
-		UserID:        user.ID.String(),
-		TenantID:      state.TenantID,
-		ApplicationID: state.ApplicationID,
-		ExpiresAt:     10 * time.Minute,
-	}
-
-	if err := i.ssoAuthRepository.SaveAuthCode(ctx, authCode, ssoAuthData, ssoAuthData.ExpiresAt); err != nil {
-		return "", err
-	}
-
-	if err := i.ssoStateRepository.DeleteState(ctx, queryParams.State); err != nil {
-		return "", err
-	}
-
-	redirectURI := helpers.BuildCallbackRedirectURI(state.RedirectURI, authCode)
-	return redirectURI, nil
+	return result.redirectURI, nil
 }
 
 func (i *idpUsecase) GoogleLogin(ctx context.Context, queryParams presenter.GoogleLoginQueryParams) (string, error) {
@@ -172,15 +115,20 @@ func (i *idpUsecase) GooglePreLogin(ctx context.Context, tenantApplication prese
 
 	ok, err := i.applicationRepository.FindOneProviderActiveInApplication(ctx, tenantApplication.ApplicationID, "google")
 	if err != nil && !ok {
-		return nil, err
+		return nil, errtax.New(errtax.NOT_FOUND, err.Error())
 	}
 
-	state := helpers.GenerateSSOState("CrhtSokxEqWzv8TVxT40iRfySdUAMaz3", "app_hvmfan_1757920716")
+	application, err := i.applicationRepository.GetApplicationByID(ctx, tenantApplication.ApplicationID)
+	if err != nil {
+		return nil, errtax.New(errtax.NOT_FOUND, err.Error())
+	}
+
+	state := helpers.GenerateSSOState(i.env.SSOStateHMACKey, tenantApplication.ApplicationID)
 	ssoStateData := domain.SSOState{
 		ApplicationID: tenantApplication.ApplicationID,
 		TenantID:      tenantApplication.TenantID,
-		ExpiresAt:     60 * time.Minute, // 5 minutes
-		RedirectURI:   "http://localhost:8080/api/v1/idp/google/callback",
+		ExpiresAt:     60 * time.Minute, // 1 hour
+		RedirectURI:   application.RedirectURI,
 	}
 
 	if err := i.ssoStateRepository.SaveState(ctx, state, &ssoStateData); err != nil {

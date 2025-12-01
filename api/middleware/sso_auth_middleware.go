@@ -8,17 +8,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ssoAuthMiddleware struct {
-	env *bootstrap.Env
+// type ssoAuthMiddleware struct {
+// 	env *bootstrap.Env
+// }
+
+// func NewSSOAuthMiddleware(env *bootstrap.Env) *ssoAuthMiddleware {
+// 	return &ssoAuthMiddleware{
+// 		env: env,
+// 	}
+// }
+
+type SSOAuthMiddlewareConfig struct {
+	Env *bootstrap.Env
 }
 
-func NewSSOAuthMiddleware(env *bootstrap.Env) *ssoAuthMiddleware {
-	return &ssoAuthMiddleware{
-		env: env,
-	}
-}
-
-func (s *ssoAuthMiddleware) Middleware() gin.HandlerFunc {
+func SSOAuthMiddleware(config *SSOAuthMiddlewareConfig) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		tenantID := ctx.GetString("tenant_id")
 		applicationID := ctx.GetString("application_id")
@@ -41,13 +45,13 @@ func (s *ssoAuthMiddleware) Middleware() gin.HandlerFunc {
 		}
 
 		tokenString := header[1]
-		ok, err := tokenutils.IsAuthorized(tokenString, s.env.JWTAccessTokenSecret)
+		ok, err := tokenutils.IsAuthorized(tokenString, config.Env.JWTAccessTokenSecret)
 		if err != nil || !ok {
 			ctx.AbortWithStatusJSON(401, gin.H{"error": "unauthorized"})
 			return
 		}
 
-		claims, err := tokenutils.ExtractClaims(tokenString, s.env.JWTAccessTokenSecret)
+		claims, err := tokenutils.ExtractClaims(tokenString, config.Env.JWTAccessTokenSecret)
 		if err != nil {
 			ctx.AbortWithStatusJSON(401, gin.H{"error": "unauthorized"})
 			return
@@ -58,7 +62,7 @@ func (s *ssoAuthMiddleware) Middleware() gin.HandlerFunc {
 			return
 		}
 
-		if claims.Issuer != s.env.AppName {
+		if claims.Issuer != config.Env.AppName {
 			ctx.AbortWithStatusJSON(401, gin.H{"error": "invalid token issuer"})
 			return
 		}
