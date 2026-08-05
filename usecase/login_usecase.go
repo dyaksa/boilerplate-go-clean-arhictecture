@@ -2,39 +2,73 @@ package usecase
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"strings"
 	"time"
 
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/tokenutils"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/tokenutils"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type loginUsecase struct {
 	userRepository domain.UserRepository
-	crypto         crypto.Crypto
+	hasher         domain.Hasher
+	tokenConfig    domain.TokenConfig
 	contextTimeout time.Duration
 }
 
-func NewLoginUsecase(ur domain.UserRepository, timeout time.Duration, crypto crypto.Crypto) domain.LoginUsecase {
+func NewLoginUsecase(
+	ur domain.UserRepository,
+	hasher domain.Hasher,
+	tokenConfig domain.TokenConfig,
+	timeout time.Duration,
+) domain.LoginUsecase {
 	return &loginUsecase{
 		userRepository: ur,
-		crypto:         crypto,
+		hasher:         hasher,
+		tokenConfig:    tokenConfig,
 		contextTimeout: timeout,
 	}
 }
 
-func (lu *loginUsecase) GetUserByEmail(ctx context.Context, email_bidx string) (*domain.User, error) {
+func (lu *loginUsecase) Login(ctx context.Context, req domain.LoginRequest) (*domain.LoginResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, lu.contextTimeout)
 	defer cancel()
 
-	email := lu.crypto.HashString(email_bidx)
-	return lu.userRepository.GetUserByEmail(ctx, email)
-}
+	// The blind index is written over the lowercased email (encryption-pii
+	// hashes strings.ToLower(value) on the way in), but HashString does not
+	// lowercase for us. Normalising here is what makes a mixed-case login
+	// find its row at all.
+	emailBidx := lu.hasher.HashString(strings.ToLower(strings.TrimSpace(req.Email)))
 
-func (lu *loginUsecase) CreateAccessToken(user *domain.User, secret string, expiry int) (accessToken string, err error) {
-	return tokenutils.CreateAccessToken(user, secret, expiry)
-}
+	user, err := lu.userRepository.GetUserByEmail(ctx, emailBidx)
+	if err != nil {
+		// An unknown email and a wrong password must be indistinguishable to
+		// the caller, otherwise this endpoint becomes an account enumerator.
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrInvalidCredentials
+		}
+		return nil, err
+	}
 
-func (lu *loginUsecase) CreateRefreshToken(user *domain.User, secret string, expiry int) (refreshToken string, err error) {
-	return tokenutils.CreateRefreshAccessToken(user, secret, expiry)
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+		return nil, domain.ErrInvalidCredentials
+	}
+
+	accessToken, err := tokenutils.CreateAccessToken(user, lu.tokenConfig.AccessSecret, lu.tokenConfig.AccessExpiryHour)
+	if err != nil {
+		return nil, err
+	}
+
+	refreshToken, err := tokenutils.CreateRefreshAccessToken(user, lu.tokenConfig.RefreshSecret, lu.tokenConfig.RefreshExpiryHour)
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.LoginResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+	}, nil
 }

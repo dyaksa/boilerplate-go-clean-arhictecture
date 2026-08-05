@@ -8,14 +8,21 @@ import (
 )
 
 type User struct {
-	ID        uuid.UUID       `json:"id"`
-	Name      string          `json:"name"`
-	Email     types.AESCipher `json:"email" full_text_search:"true"`
-	EmailBidx string          `json:"email_bidx"`
-	Password  string          `json:"password"`
+	ID    uuid.UUID       `json:"id"`
+	Name  string          `json:"name"`
+	Email types.AESCipher `json:"email"`
+	// The tag belongs on the *Bidx field, not on the plaintext field:
+	// encryption-pii derives the source field name by stripping the trailing
+	// "Bidx" (crypto/utils.go: field.Name[:len(field.Name)-4]). With the tag on
+	// Email it would look up a field named "E" and panic on a zero Value.
+	EmailBidx string `json:"email_bidx" full_text_search:"true"`
+	Password  string `json:"password"`
 }
 
-func (u User) ScanDestinations() []interface{} {
+// ScanDestinations must use a pointer receiver: with a value receiver the
+// returned addresses point at fields of a copy, so sql.Scan writes into the
+// copy and every scanned value is silently discarded.
+func (u *User) ScanDestinations() []interface{} {
 	return []interface{}{
 		&u.ID,
 		&u.Name,

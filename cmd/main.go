@@ -7,12 +7,15 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/api/route"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/kafka"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/redis"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/api/controller"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/api/route"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/bootstrap"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/kafka"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/pqsql"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/redis"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/repository"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/usecase"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
 )
@@ -42,6 +45,11 @@ func appOptions() []fx.Option {
 			bootstrap.NewKafkaSyncProducer,
 			kafka.NewSaramaProducer,
 			bootstrap.NewContextTimeout,
+			bootstrap.NewTokenConfig,
+			bootstrap.NewHasher,
+			repository.NewUserRepository,
+			usecase.NewLoginUsecase,
+			controller.NewLoginController,
 		),
 		fx.Invoke(route.Setup, runApplication),
 		fx.StopTimeout(5 * time.Second),

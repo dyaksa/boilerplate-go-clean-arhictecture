@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/IBM/sarama"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
 )
 
 func NewKafkaSyncProducer(env *Env, l log.Logger) sarama.SyncProducer {

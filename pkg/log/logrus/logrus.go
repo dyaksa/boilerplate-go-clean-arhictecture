@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
 	"github.com/sirupsen/logrus"
 )
 

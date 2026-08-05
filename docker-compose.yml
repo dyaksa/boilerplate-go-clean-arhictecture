@@ -1,0 +1,23 @@
+services:
+  # Host port 5433, not 5432: 5432 is commonly already taken by another
+  # project's Postgres, and pointing this project at that one risks migrating
+  # a database it does not own.
+  postgres:
+    image: postgres:16-alpine
+    container_name: boilerplate-postgres
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sso_management
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sso_management"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:

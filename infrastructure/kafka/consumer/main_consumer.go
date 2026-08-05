@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/IBM/sarama"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/kafka"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/bootstrap"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/kafka"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
 	"github.com/redis/go-redis/v9"
 )
 

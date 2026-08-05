@@ -23,6 +23,11 @@ type Env struct {
 
 	ContextTimeout int `env:"CONTEXT_TIMEOUT" default:"10"`
 
+	AccessTokenSecret      string `env:"ACCESS_TOKEN_SECRET,required"`
+	RefreshTokenSecret     string `env:"REFRESH_TOKEN_SECRET,required"`
+	AccessTokenExpiryHour  int    `env:"ACCESS_TOKEN_EXPIRY_HOUR" default:"2"`
+	RefreshTokenExpiryHour int    `env:"REFRESH_TOKEN_EXPIRY_HOUR" default:"168"`
+
 	REDIS_HOSTS    []string `env:"REDIS_HOSTS" default:"localhost:6379"`
 	REDIS_USERNAME string   `env:"REDIS_USERNAME" default:""`
 	REDIS_PASSWORD string   `env:"REDIS_PASSWORD" default:""`

@@ -3,8 +3,8 @@ package bootstrap
 import (
 	"testing"
 
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/kafka"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log/logrus"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/kafka"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/logrus"
 )
 
 func TestKafkaProducerAllowsUnavailableClient(t *testing.T) {

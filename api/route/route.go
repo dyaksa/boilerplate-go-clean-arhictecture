@@ -1,17 +1,15 @@
 package route
 
 import (
-	"time"
-
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/bootstrap"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/crypto"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/infrastructure/pqsql"
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/api/controller"
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(env *bootstrap.Env, timeout time.Duration, db pqsql.Client, l log.Logger, crypto crypto.Crypto, r *gin.Engine) {
+// Setup takes controllers, not infrastructure. The database client, crypto
+// primitive and config struct are no longer reachable from the delivery layer,
+// so a handler cannot bypass the use case.
+func Setup(lc *controller.LoginController, r *gin.Engine) {
 	publicGroup := r.Group("/api")
 
-	NewUserRoute(env, timeout, db, l, crypto, publicGroup)
+	NewUserRoute(lc, publicGroup)
 }

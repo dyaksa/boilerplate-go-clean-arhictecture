@@ -3,7 +3,7 @@ package tokenutils
 import (
 	"time"
 
-	"github.com/dyaksa/boilerplate-go-clean-arhictecture/domain"
+	"github.com/dyaksa/boilerplate-go-clean-architecture/domain"
 	jwt "github.com/golang-jwt/jwt"
 )
 
