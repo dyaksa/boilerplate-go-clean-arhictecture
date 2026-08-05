@@ -74,6 +74,10 @@ func FromRecordsHeader(h []*sarama.RecordHeader) map[string]string {
 }
 
 func NewSaramaProducer(p sarama.SyncProducer, l log.Logger) Producer {
+	if p == nil {
+		return nil
+	}
+
 	return &producer{p: p, l: l}
 }
 

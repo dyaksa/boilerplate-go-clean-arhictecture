@@ -8,7 +8,7 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-arhictecture/pkg/log"
 )
 
-func NewKafkaSyncProducer(env *Env, l log.Logger) (sarama.SyncProducer, error) {
+func NewKafkaSyncProducer(env *Env, l log.Logger) sarama.SyncProducer {
 	cfg := sarama.NewConfig()
 
 	cfg.ClientID = env.KafkaClientID
@@ -30,7 +30,7 @@ func NewKafkaSyncProducer(env *Env, l log.Logger) (sarama.SyncProducer, error) {
 			log.String("brokers", strings.Join(env.KafkaBrokers, ",")),
 			log.Error("error", err),
 		)
-		return nil, err
+		return nil
 	}
 
 	l.Info("kafka sync producer created",
@@ -40,7 +40,7 @@ func NewKafkaSyncProducer(env *Env, l log.Logger) (sarama.SyncProducer, error) {
 		log.Bool("idempotent", cfg.Producer.Idempotent),
 	)
 
-	return prod, nil
+	return prod
 }
 
 func NewKafkaConsumerGroup(env *Env, l log.Logger, group string) (sarama.ConsumerGroup, error) {
