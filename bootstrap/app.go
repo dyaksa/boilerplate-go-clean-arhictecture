@@ -1,19 +1,30 @@
 package bootstrap
 
 import (
+	"context"
 	"time"
 
 	"github.com/dyaksa/boilerplate-go-clean-architecture/domain"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/crypto"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
-	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/logrus"
+	zaplog "github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/zap"
+	"go.uber.org/fx"
+	uberzap "go.uber.org/zap"
 )
 
-func NewLogger() (log.Logger, error) {
-	return logrus.New(
-		logrus.WithLevel("info"),
-		logrus.WithJSONFormatter(),
-	)
+func NewLogger(lifecycle fx.Lifecycle) (*uberzap.Logger, log.Logger, error) {
+	logger, err := uberzap.NewProduction()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	lifecycle.Append(fx.Hook{OnStop: func(context.Context) error {
+		// ponytail: stderr Sync can return EINVAL; propagate errors if outputs become file-backed.
+		_ = logger.Sync()
+		return nil
+	}})
+
+	return logger, zaplog.New(logger), nil
 }
 
 func NewContextTimeout(env *Env) time.Duration {

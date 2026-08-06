@@ -4,14 +4,12 @@ import (
 	"testing"
 
 	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/kafka"
-	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/logrus"
+	zaplog "github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/zap"
+	uberzap "go.uber.org/zap"
 )
 
 func TestKafkaProducerAllowsUnavailableClient(t *testing.T) {
-	logger, err := logrus.New()
-	if err != nil {
-		t.Fatalf("create logger: %v", err)
-	}
+	logger := zaplog.New(uberzap.NewNop())
 
 	env := &Env{
 		KafkaVersion:            "2.8.0",

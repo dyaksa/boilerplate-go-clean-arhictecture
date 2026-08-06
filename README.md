@@ -108,7 +108,7 @@ make build
 - Clean Architecture implementation
 - FastHTTP for high-performance HTTP handling
 - PostgreSQL integration with transaction support
-- Structured logging with Logrus
+- Structured logging with Zap
 - Environment configuration management
 - Encryption support for PII data
 - Request/Response middleware
@@ -117,7 +117,7 @@ make build
 ## Project Dependencies
 
 - `fasthttp` - High-performance HTTP server
-- `logrus` - Structured logging
+- `zap` - Structured logging
 - `pq` - PostgreSQL driver
 - `encryption-pii` - PII data encryption
 - `go-envconfig` - Environment configuration

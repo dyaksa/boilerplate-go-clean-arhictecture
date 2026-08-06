@@ -30,13 +30,13 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-architecture/api/route"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/domain"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/infrastructure/pqsql"
-	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log"
-	"github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/logrus"
+	zaplog "github.com/dyaksa/boilerplate-go-clean-architecture/pkg/log/zap"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/repository"
 	"github.com/dyaksa/boilerplate-go-clean-architecture/usecase"
 	"github.com/gin-gonic/gin"
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	uberzap "go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -78,15 +78,6 @@ func TestMain(m *testing.M) {
 type testHasher struct{}
 
 func (testHasher) HashString(s string) string { return "bidx-" + s }
-
-func newTestLogger(t *testing.T) log.Logger {
-	t.Helper()
-	l, err := logrus.New(logrus.WithLevel("error"), logrus.WithJSONFormatter())
-	if err != nil {
-		t.Fatalf("building logger: %v", err)
-	}
-	return l
-}
 
 func newTestDB(t *testing.T) pqsql.Client {
 	t.Helper()
@@ -136,7 +127,7 @@ func newTestRouter(t *testing.T, db pqsql.Client) *gin.Engine {
 	t.Helper()
 
 	gin.SetMode(gin.TestMode)
-	l := newTestLogger(t)
+	l := zaplog.New(uberzap.NewNop())
 
 	repo := repository.NewUserRepository(db)
 	uc := usecase.NewLoginUsecase(repo, testHasher{}, domain.TokenConfig{

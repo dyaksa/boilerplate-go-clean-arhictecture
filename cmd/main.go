@@ -18,6 +18,8 @@ import (
 	"github.com/dyaksa/boilerplate-go-clean-architecture/usecase"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/fx"
+	"go.uber.org/fx/fxevent"
+	"go.uber.org/zap"
 )
 
 type applicationParams struct {
@@ -51,6 +53,9 @@ func appOptions() []fx.Option {
 			usecase.NewLoginUsecase,
 			controller.NewLoginController,
 		),
+		fx.WithLogger(func(logger *zap.Logger) fxevent.Logger {
+			return &fxevent.ZapLogger{Logger: logger}
+		}),
 		fx.Invoke(route.Setup, runApplication),
 		fx.StopTimeout(5 * time.Second),
 	}
